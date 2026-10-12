@@ -1,0 +1,21 @@
+name: prrsifier_env
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.10
+  - pip
+  - pandas
+  - numpy
+  - scipy
+  - biopython=1.83
+  - mafft=7.526
+  - fasttree=2.1.11
+  - blast=2.16.0
+  - pip:
+    - nextstrain-augur
+    - dendropy
+    - smof
+    - boto3
+    - flutile

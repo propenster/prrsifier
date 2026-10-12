@@ -1,0 +1,16 @@
+.git
+.gitignore
+classifier/target
+classifier/.git
+temp/
+scratch/
+data/**/reference_db.*
+data/**/tree.json
+data/**/sequences.fasta
+data/**/*.docx
+data/**/*.pdf
+**/__pycache__
+**/*.pyc
+.env
+*.log
+.DS_Store

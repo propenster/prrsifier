@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Rust build artifacts
+classifier/target/
+**/*.rs.bk
+
+# Working directories
+scratch/
+temp/
+workdir/
+
+# Logs and OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+
+# BLAST database files — regenerate with `makeblastdb`
+data/**/reference_db.*
+
+# Large upstream artifacts — downloadable, don't version
+data/**/tree.json
+data/**/sequences.fasta
+data/**/genome_annotation.gff3
+data/**/*.docx
+data/**/*.pdf
+*.pdf
+
+# Intermediate metadata from build scripts
+data/**/*_dedup.tsv
+data/**/*_metadata_raw.tsv

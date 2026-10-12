@@ -1,4 +1,3 @@
-# src/build_prrsv1_reference.py
 """
 End-to-end assembly of the PRRSV-1 reference set.
 

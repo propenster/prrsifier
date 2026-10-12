@@ -1,4 +1,3 @@
-# src/build_reference.py
 from Bio import SeqIO
 import csv
 import re
