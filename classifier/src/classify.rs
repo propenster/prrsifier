@@ -127,7 +127,11 @@ pub fn run_species(cli: &Cli, species: &str, queries: &[FastaRecord]) -> Result<
             .collect();
 
         // Sort ascending to find the absolute nearest and second-nearest references
-        ref_dists.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+        ref_dists.sort_by(|a, b| {
+            a.1.partial_cmp(&b.1)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| a.0.cmp(&b.0))
+        });
 
         if ref_dists.is_empty() {
             eprintln!(
@@ -136,11 +140,14 @@ pub fn run_species(cli: &Cli, species: &str, queries: &[FastaRecord]) -> Result<
             );
             continue;
         }
+        let self_match = ref_dists
+            .iter()
+            .position(|(rid, d)| rid == &q.id && *d == 0.0);
 
-        let nearest = &ref_dists[0];
-
+        let nearest_idx = self_match.unwrap_or(0);
+        let nearest = &ref_dists[nearest_idx];
         let (second_ref, second_dist) = if ref_dists.len() >= 2 {
-            (ref_dists[1].0.clone(), ref_dists[1].1)
+            ref_dists[if nearest_idx == 0 { 1 } else { 0 }].clone()
         } else {
             ("N/A".to_string(), f64::NAN)
         };
@@ -173,8 +180,8 @@ pub fn run_species(cli: &Cli, species: &str, queries: &[FastaRecord]) -> Result<
             lineage,
             nearest_ref: nearest.0.clone(),
             nearest_dist: nearest.1,
-            second_ref,
-            second_dist,
+            second_ref: second_ref,
+            second_dist: second_dist,
             confidence,
             flag,
         });
@@ -184,8 +191,8 @@ pub fn run_species(cli: &Cli, species: &str, queries: &[FastaRecord]) -> Result<
 }
 
 fn load_metadata(path: &Path) -> Result<HashMap<String, String>> {
-    let file = File::open(path)
-        .with_context(|| format!("Failed to open metadata: {}", path.display()))?;
+    let file =
+        File::open(path).with_context(|| format!("Failed to open metadata: {}", path.display()))?;
     let reader = BufReader::new(file);
     let mut map = HashMap::new();
 

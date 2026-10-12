@@ -67,7 +67,6 @@ make refs blastdb classifier
 ./classifier/target/release/prrsifier \
   -i queries.fa \
   -o results.tsv \
-  -d data
  ``` 
 ### Options
 
@@ -128,6 +127,16 @@ References:
 Yim-im, W., et al. (2023). Refining PRRSV-2 genetic classification based on global ORF5 sequences. Microbiol Spectr.
 
 Yim-im, W., et al. (2025). Global PRRSV-1 ORF5 lineage classification. Vet Microbiol.
+
+Chandra et al. 2025 — describe SDRS as the state of the art for U.S. PRRSV surveillance
+
+Zeller et al. 2024 — Nextclade PRRSV-2
+
+Zeller et al. 2023 — ClassLog
+
+Vander Waal et al. 2024 — variant classification (PRRS-Loom)
+
+Paploski et al. 2021 — sub-lineage dynamics (background)
 
 ### License
 MIT © 2026 Faith (propenster) Olusegun

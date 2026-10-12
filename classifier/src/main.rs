@@ -1,8 +1,8 @@
 mod blast;
-mod io;
-mod distance;
-mod newick;
 mod classify;
+mod distance;
+mod io;
+mod newick;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
@@ -25,7 +25,9 @@ struct Cli {
     output: PathBuf,
 
     /// Root dir containing data/prrsv1 and data/prrsv2 directories
-    #[arg(short, long, default_value = "data")]
+    /// /// Defaults to the bundled reference set inside the Docker image.
+    /// Can also be set via the PRRSIFIER_DATA environment variable.
+    #[arg(short, long, env = "PRRSIFIER_DATA", default_value = "data")]
     data_dir: PathBuf,
 
     /// Confidence Threshold below which queryies are classified as "Unclassified" "Novel"
