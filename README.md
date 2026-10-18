@@ -18,7 +18,7 @@ Built for veterinary diagnostic labs, surveillance programs, and researchers who
 
 ## How It Works
 
-![Pipeline Architecture](prrsifier.jpg)
+![Pipeline Architecture](prrsifier_workflow.jpg)
 
 Each query is assigned the lineage of its **nearest reference sequence** in the tree. The **confidence metric** measures how much closer the nearest neighbor is compared to the second-nearest:
 
