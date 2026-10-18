@@ -34,6 +34,10 @@ struct Cli {
     #[arg(short, long, default_value_t = 0.10)]
     min_confidence: f64,
 
+    /// Maximum patristic distance to nearest reference before flagging as Novel/Divergent
+    #[arg(long, default_value_t = 0.075)]
+    pub max_distance: f64,
+
     /// Keep intermediate files (e.g. BLAST results) for debugging (default: temp)
     #[arg(long, default_value = "temp")]
     workdir: Option<PathBuf>,
@@ -63,6 +67,12 @@ fn main() -> Result<()> {
         species_map.prrsv1.len(),
         species_map.prrsv2.len()
     );
+    if !species_map.unassigned.is_empty() {
+        eprintln!(
+            "[prrsifier] warning: {} sequences could not be assigned to PRRSV-1 or PRRSV-2",
+            species_map.unassigned.len()
+        );
+    }
     // 3. For each species: align, build tree, classify
     let mut all_results = Vec::new();
     for species in ["prrsv1", "prrsv2"] {

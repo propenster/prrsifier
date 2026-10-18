@@ -105,8 +105,4 @@ impl Tree {
             tip_lookup,
         })
     }
-
-    pub fn is_tip(&self, i: usize) -> bool {
-        self.nodes[i].children.is_empty()
-    }
 }

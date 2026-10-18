@@ -93,7 +93,13 @@ def main():
         per_lineage = max(1, args.n_test // len(by_lineage))
         for lineage, recs in sorted(by_lineage.items()):
             random.shuffle(recs)
+            # Retain singletons in training to preserve reference lineage topology
+            if len(recs) < 2:
+                train_recs.extend(recs)
+                continue
             n = min(per_lineage, max(1, len(recs) // 5))
+            # Guarantee at least 1 representative remains in training
+            n = min(n, len(recs) - 1)
             test_recs.extend(recs[:n])
             train_recs.extend(recs[n:])
 

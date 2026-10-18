@@ -37,3 +37,8 @@ data/**/*.pdf
 # Intermediate metadata from build scripts
 data/**/*_dedup.tsv
 data/**/*_metadata_raw.tsv
+
+nextclade_prrsv1_dataset/
+nextclade_prrsv2_dataset/
+
+manuscript/

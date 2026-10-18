@@ -160,7 +160,9 @@ run_validation() {
     (cd classifier && ./target/release/prrsifier \
         -i ../scratch/ref_test.fasta \
         -o ../scratch/ref_test_predictions.tsv \
-        -d ../data) || { echo "[ERROR] classifier failed"; return 1; }
+        -d ../data \
+        --max-distance 0.075 \
+        --min-confidence 0.10) || { echo "[ERROR] classifier failed"; return 1; }
 
     # 5. Score and save
     echo "[5/5] Scoring"
