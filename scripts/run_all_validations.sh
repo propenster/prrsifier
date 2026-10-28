@@ -7,6 +7,7 @@
 #   2. PRRSV-1 hold-out mode (L1.1A, L1.5 removed from reference)
 #   3. PRRSV-2 easy mode (stratified, ~100 test seqs)
 #   4. PRRSV-2 hold-out mode (L1A, L8A removed from reference)
+#.  5. PRRSV-2 hold-out mode (L1H) from the Canada-Quebec data
 #
 # Always restores the full reference sets on exit.
 # Logs everything to validation_run_<timestamp>.log
@@ -56,15 +57,16 @@ trap cleanup EXIT
 echo ""
 echo "[setup] Verifying reference sets..."
 
-# PRRSV-2: expect 1100
+# PRRSV-2: expect 
+PRRSV2_EXPECT=1123
 p2=$(grep -c '^>' "$P2_REF" 2>/dev/null || echo 0)
-if [ "$p2" -ne 1100 ]; then
-    echo "[setup] PRRSV-2 has $p2 seqs, expected 1100. Trying git..."
+if [ "$p2" -ne $PRRSV2_EXPECT ]; then
+    echo "[setup] PRRSV-2 has $p2 seqs, expected $PRRSV2_EXPECT. Trying git..."
     if git cat-file -e HEAD:data/prrsv2/reference_clean.fasta 2>/dev/null; then
         cand=$(git show HEAD:data/prrsv2/reference_clean.fasta | grep -c '^>')
-        if [ "$cand" -eq 1100 ]; then
+        if [ "$cand" -eq $PRRSV2_EXPECT ]; then
             git show HEAD:data/prrsv2/reference_clean.fasta > "$P2_REF"
-            p2=1100
+            p2=$PRRSV2_EXPECT
             echo "[setup] PRRSV-2 restored from git ($p2 sequences)"
         fi
     fi
@@ -95,10 +97,10 @@ if [ "$p1" -ne 955 ]; then
     fi
 fi
 
-if [ "$p1" -ne 955 ] || [ "$p2" -ne 1100 ]; then
+if [ "$p1" -ne 955 ] || [ "$p2" -ne $PRRSV2_EXPECT ]; then
     echo "[setup] FATAL: references not at full size."
     echo "  PRRSV-1: $p1 (expected 955)"
-    echo "  PRRSV-2: $p2 (expected 1100)"
+    echo "  PRRSV-2: $p2 (expected $PRRSV2_EXPECT)"
     exit 1
 fi
 
@@ -191,6 +193,8 @@ run_validation "prrsv1" "easy"    ""             "prrsv1_easy_mode"
 run_validation "prrsv1" "holdout" "L1.1A,L1.5"   "prrsv1_holdout_L1.1A_L1.5"
 run_validation "prrsv2" "easy"    ""             "prrsv2_easy_mode"
 run_validation "prrsv2" "holdout" "L1A,L8A"      "prrsv2_holdout_L1A_L8A"
+run_validation "prrsv2" "holdout" "L1H,L1K"      "prrsv2_holdout_L1H_L1K"
+
 
 echo ""
 echo "================================================================"

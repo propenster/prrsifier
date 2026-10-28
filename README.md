@@ -143,3 +143,38 @@ MIT © 2026 Faith (propenster) Olusegun
 
 Acknowledgements
 Built on the shoulders of the open-source bioinformatics community — in particular the developers of BLAST+, MAFFT, FastTree, and the researchers whose published nomenclature made the reference curation possible.
+
+
+
+
+
+### debug...
+1. Add new reference set..
+```bash
+python scripts/scripts/fetch_accession_for_tbds_nomenclature.py
+
+python src/build_reference.py
+```
+
+2. Rebuild blastDB...
+```bash
+makeblastdb -in data/prrsv2/reference_clean.fasta -dbtype nucl -out data/prrsv2/reference_db
+makeblastdb -in data/prrsv1/reference_clean.fasta -dbtype nucl -out data/prrsv1/reference_db
+```
+
+3. Build rust core....
+```bash
+cd classifier && cargo build --release
+```
+
+4. Run all validations
+```bash
+./scripts/run_all_validations.sh
+```
+5. 
+```bash
+docker build -t propenster/prrsifier:0.1.0 .
+docker tag propenster/prrsifier:0.1.0 propenster/prrsifier:latest        
+docker push propenster/prrsifier:0.1.0
+docker push propenster/prrsifier:latest
+```     

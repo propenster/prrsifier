@@ -2,6 +2,8 @@ from Bio import SeqIO
 import csv
 import re
 import sys
+from collections import Counter
+
 
 LOCATION_RE = re.compile(
     r"^(?:USA|Canada|China|Korea|Japan|Spain|Italy|Germany|Netherlands|"
@@ -18,7 +20,7 @@ def parse_yimim_header(header):
         return None
 
     meta = {
-        "accession": parts[0],
+        "accession": parts[0].replace("_", ""),
         "strain":    parts[1] if len(parts) > 1 else "",
         "year":      "",
         "location":  "",
@@ -49,23 +51,33 @@ def parse_yimim_header(header):
 
     return meta
 
-def build_reference(fasta_path, out_fasta, out_tsv):
-    records = list(SeqIO.parse(fasta_path, "fasta"))
-    print(f"Loaded {len(records)} sequences from {fasta_path}")
+def build_reference(fasta_paths, out_fasta, out_tsv):
+    records = []
+    for fasta_path in fasta_paths:
+        n_before = len(records)
+        records.extend(SeqIO.parse(fasta_path, "fasta"))
+        print(f"  {fasta_path}: {len(records) - n_before} sequences")
 
-    good, bad = [], []
+    print(f"Loaded {len(records)} sequences from {len(fasta_paths)} file(s)")
+    good, bad, seen = [], [], set()
+    dupes = 0
     for rec in records:
         meta = parse_yimim_header(rec.description)
         if meta is None:
             bad.append(rec.id)
             continue
-        # Normalize the FASTA ID to just the accession so downstream tools
-        # (MAFFT, FastTree, Augur) don't choke on pipes
-        rec.id = meta["accession"]
+        acc = meta["accession"]
+        if acc in seen:
+            dupes += 1
+            continue
+        seen.add(acc)
+        rec.id = acc
         rec.description = ""
+        rec.seq = rec.seq.upper()
         good.append((rec, meta))
 
-    print(f"Parsed: {len(good)} | Unparseable: {len(bad)}")
+    print(f"Parsed: {len(good)} | Unparseable: {len(bad)} | Duplicates skipped: {dupes}")
+
     if bad:
         print("First 5 unparseable:", bad[:5])
 
@@ -83,7 +95,6 @@ def build_reference(fasta_path, out_fasta, out_tsv):
             writer.writerow(meta)
 
     # Lineage distribution
-    from collections import Counter
     counts = Counter(meta["lineage"] for _, meta in good)
     print("\nLineage distribution:")
     for lineage, n in sorted(counts.items()):
@@ -91,7 +102,7 @@ def build_reference(fasta_path, out_fasta, out_tsv):
 
 if __name__ == "__main__":
     build_reference(
-        "data/yimim_2024/references.fasta",
+        ["data/yimim_2024/references.fasta", "data/nomenclature-consortium/fixed_references.fasta"],
         "data/prrsv2/reference_clean.fasta",
         "data/prrsv2/reference_metadata.tsv",
     )
