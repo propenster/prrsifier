@@ -42,3 +42,5 @@ nextclade_prrsv1_dataset/
 nextclade_prrsv2_dataset/
 
 manuscript/
+figs/
+validation_run_*.log

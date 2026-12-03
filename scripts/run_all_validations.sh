@@ -2,20 +2,26 @@
 #
 # Full prrsifier validation pipeline.
 #
-# Runs four leave-one-out validation modes:
+# Runs five validation modes:
 #   1. PRRSV-1 easy mode (stratified, ~50 test seqs)
 #   2. PRRSV-1 hold-out mode (L1.1A, L1.5 removed from reference)
 #   3. PRRSV-2 easy mode (stratified, ~100 test seqs)
 #   4. PRRSV-2 hold-out mode (L1A, L8A removed from reference)
-#.  5. PRRSV-2 hold-out mode (L1H) from the Canada-Quebec data
+#   5. PRRSV-2 hold-out mode (L1H, L1K removed from reference)
 #
 # Always restores the full reference sets on exit.
-# Logs everything to validation_run_<timestamp>.log
+# Logs everything to scratch/validation_run_<timestamp>.log
 
 set -uo pipefail
 
+# ---------- Paths ----------
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+mkdir -p scratch validation
+
 # ---------- Logging ----------
-LOG="validation_run_$(date +%Y%m%d_%H%M%S).log"
+LOG="scratch/validation_run_$(date +%Y%m%d_%H%M%S).log"
 exec > >(tee "$LOG") 2>&1
 
 echo "================================================================"
@@ -24,16 +30,10 @@ echo "  Started: $(date)"
 echo "  Log:     $LOG"
 echo "================================================================"
 
-# ---------- Paths ----------
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$ROOT"
-
 P1_REF="data/prrsv1/reference_clean.fasta"
 P2_REF="data/prrsv2/reference_clean.fasta"
 P1_FULL_BAK="scratch/reference_clean.prrsv1.full.bak"
 P2_FULL_BAK="scratch/reference_clean.prrsv2.full.bak"
-
-mkdir -p scratch validation
 
 # ---------- Cleanup trap ----------
 cleanup() {
@@ -89,9 +89,7 @@ if [ "$p1" -ne 955 ]; then
         echo "[setup] Regenerating PRRSV-1 from source..."
         [ -f scratch/fetched_sequences.fasta ] && cp -f scratch/fetched_sequences.fasta data/prrsv1/
         [ -f scratch/tree_tips_metadata.tsv ]  && cp -f scratch/tree_tips_metadata.tsv  data/prrsv1/
-        [ -f scratch/lelystad_orf5.fasta ]     && cp -f scratch/lelystad_orf5.fasta     data/prrsv1/ 2>/dev/null || true
-        [ -f data/outgroups/lelystad_orf5.fasta ] && cp -f data/outgroups/lelystad_orf5.fasta data/prrsv1/ 2>/dev/null || true
-        python src/build_prrsv1_reference.py
+        python3 src/build_prrsv1_reference.py
         p1=$(grep -c '^>' "$P1_REF")
         echo "[setup] After regeneration: $p1 sequences"
     fi

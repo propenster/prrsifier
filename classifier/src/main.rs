@@ -24,13 +24,13 @@ struct Cli {
     #[arg(short, long, default_value = "output.tsv")]
     output: PathBuf,
 
-    /// Root dir containing data/prrsv1 and data/prrsv2 directories
-    /// /// Defaults to the bundled reference set inside the Docker image.
+    /// Root dir containing prrsv1/ and prrsv2/ reference directories.
+    /// Defaults to the bundled reference set inside the Docker image.
     /// Can also be set via the PRRSIFIER_DATA environment variable.
     #[arg(short, long, env = "PRRSIFIER_DATA", default_value = "data")]
     data_dir: PathBuf,
 
-    /// Confidence Threshold below which queryies are classified as "Unclassified" "Novel"
+    /// Relative lineage margin threshold below which queries are flagged as Ambiguous/Boundary
     #[arg(short, long, default_value_t = 0.10)]
     min_confidence: f64,
 
@@ -38,23 +38,25 @@ struct Cli {
     #[arg(long, default_value_t = 0.075)]
     pub max_distance: f64,
 
-    /// Keep intermediate files (e.g. BLAST results) for debugging (default: temp)
-    #[arg(long, default_value = "temp")]
+    /// Keep intermediate files (alignment, tree) in this directory for debugging
+    #[arg(long)]
     workdir: Option<PathBuf>,
 
-    /// Number of threads to use for classification
+    /// Number of threads to use for BLAST and MAFFT
     #[arg(short, long, default_value_t = 1)]
     threads: usize,
 }
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    println!("Input: {}", cli.input.display());
-    println!("Output: {}", cli.output.display());
-    println!("Data Directory: {}", cli.data_dir.display());
-    println!("Minimum Confidence: {}", cli.min_confidence);
-    println!("Work Directory: {:?}", cli.workdir);
-    println!("Threads: {}", cli.threads);
+    eprintln!("[prrsifier] Input: {}", cli.input.display());
+    eprintln!("[prrsifier] Output: {}", cli.output.display());
+    eprintln!("[prrsifier] Data Directory: {}", cli.data_dir.display());
+    eprintln!(
+        "[prrsifier] Thresholds: max_distance={}, min_confidence={}",
+        cli.max_distance, cli.min_confidence
+    );
+    eprintln!("[prrsifier] Threads: {}", cli.threads);
 
     let queries = io::read_fasta(&cli.input)
         .with_context(|| format!("reading queries from {}", cli.input.display()))?;

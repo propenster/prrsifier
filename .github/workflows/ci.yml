@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-verify:
+    runs-on: ubuntu-latest
+    env:
+      RUSTFLAGS: "-D warnings"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry & build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            classifier/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('classifier/Cargo.lock') }}
+
+      - name: Run unit tests
+        working-directory: classifier
+        run: cargo test --verbose
+
+      - name: Build release binary
+        working-directory: classifier
+        run: cargo build --release && ./target/release/prrsifier --version
+
+      - name: Verify reference FASTA and metadata integrity
+        run: |
+          python3 - <<'PY'
+          import csv
+          for sp, expected in [("prrsv1", 955), ("prrsv2", 1123)]:
+              fa = [l[1:].strip().split()[0] for l in open(f"data/{sp}/reference_clean.fasta") if l.startswith(">")]
+              meta = [r["accession"] for r in csv.DictReader(open(f"data/{sp}/reference_metadata.tsv"), delimiter="\t")]
+              assert len(fa) == len(set(fa)) == expected, f"{sp}: expected {expected} unique FASTA records, got {len(fa)}"
+              assert set(fa) == set(meta), f"{sp}: FASTA/metadata mismatch"
+              print(f"[OK] {sp}: {len(fa)} sequences verified against metadata")
+          PY

@@ -1,18 +1,25 @@
 # prrsifier
 
-**PRRSV ORF5 Evolutionary Lineage and Genetic Clade Classification**
+[![CI](https://github.com/propenster/prrsifier/actions/workflows/ci.yml/badge.svg)](https://github.com/propenster/prrsifier/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Docker Hub](https://img.shields.io/docker/v/propenster/prrsifier?label=Docker&sort=semver)](https://hub.docker.com/r/propenster/prrsifier)
 
-A fast, self-contained command-line tool for classifying porcine reproductive and respiratory syndrome virus (PRRSV) ORF5 sequences into their known evolutionary lineages.
+**PRRSV ORF5 Evolutionary Lineage Classification with Patristic Distance Novelty Detection**
+
+An open-source, self-hosted, retraining-free command-line tool for classifying both **PRRSV-1** (*Betaarterivirus europensis*) and **PRRSV-2** (*Betaarterivirus americense*) ORF5 sequences into standardized global evolutionary lineages and sublineages.
 
 ---
 
 ## Motivation
 
-PRRSV is one of the most economically damaging pathogens in the global swine industry. Its ORF5 gene — encoding the GP5 envelope glycoprotein — evolves rapidly and is the standard target for molecular epidemiology, lineage tracking, and vaccine-strain discrimination.
+Porcine reproductive and respiratory syndrome virus (PRRSV) is one of the most economically damaging pathogens in global swine production. Its ORF5 gene — encoding the GP5 envelope glycoprotein — evolves rapidly and serves as the standard marker for molecular epidemiology, outbreak tracing, and vaccine-strain discrimination.
 
-Existing classification tools exist (Nextclade, PRRS-Loom), but they are either web-only or lock users into a fixed reference model. **prrsifier is different:** it is self-hosted, open-source, and lets you swap in your own reference set without retraining anything. Every classification comes with a **confidence score** and **full traceability** — you can trace any assignment back to the specific reference sequence it matched, and immediately see which queries are genuinely novel versus merely under-sampled.
+Existing PRRSV classification platforms (Nextclade, ClassLog, PRRS-Loom-Variants, SDRS BLAST) either depend on pre-compiled reference topologies, require retraining statistical/machine-learning models when reference panels expand, are restricted to PRRSV-2, or operate behind proprietary web services. **prrsifier** offers a complementary, transparent, offline-first workflow:
 
-Built for veterinary diagnostic labs, surveillance programs, and researchers who need reproducible lineage assignment.
+- **Both PRRSV-1 and PRRSV-2** in a single unified CLI via automatic BLASTn species routing.
+- **Zero retraining or tree compilation:** add new local variants or emerging sublineages by appending plain FASTA + TSV records and rebuilding the local BLAST index.
+- **Two-tier patristic novelty detection:** flags both deeply divergent variants (`d1 > 0.075`) and sister-clade boundary placements (`(d2 - d1) / d1 < 0.10`) while reporting full nearest-reference provenance and biologically coherent parental/sibling fallback clades.
+- **Linear-time exact patristic resolution:** resolves nearest and nearest-different-lineage references across the entire inferred tree in `O(|V|)` total time via two-pass rerooting dynamic programming.
 
 ---
 
@@ -20,13 +27,16 @@ Built for veterinary diagnostic labs, surveillance programs, and researchers who
 
 ![Pipeline Architecture](prrsifier_workflow.jpg)
 
-Each query is assigned the lineage of its **nearest reference sequence** in the tree. The **confidence metric** measures how much closer the nearest neighbor is compared to the second-nearest:
-
-`confidence = (second_dist - nearest_dist) / nearest_dist`
-
-* **`confidence >= 0.5`** → strong, unambiguous assignment
-* **`0.1 <= confidence < 0.5`** → moderate; query sits between two clusters
-* **`confidence < 0.1`** → novel candidate; flagged for wet-lab characterization
+1. **Species routing:** BLASTn compares queries against bundled PRRSV-1 and PRRSV-2 reference databases and routes each query by top bitscore.
+2. **De novo alignment & phylogeny:** MAFFT aligns queries together with the curated species reference panel, and FastTree infers an approximate maximum-likelihood tree.
+3. **Linear-time patristic distance resolution:** Two-pass rerooting tree DP computes, for every query tip simultaneously in `O(|V|)` time, both:
+   - `d1`: patristic distance to the nearest reference tip `r*` (assigning lineage `L(r*)`)
+   - `d2`: patristic distance to the nearest reference tip belonging to a **different** lineage (`L(r) != L(r*)`)
+4. **Two-tier confidence & novelty gating:**
+   - `confidence = (d2 - d1) / d1` (`1.0` if `d1 == 0` or only one lineage is present)
+   - **`Novel/Divergent`**: `d1 > max_distance` (default `0.075` substitutions/site)
+   - **`Ambiguous/Boundary`**: `d1 <= max_distance` and `confidence < min_confidence` (default `0.10`)
+   - **`Classified`**: passes both gates
 
 ---
 
@@ -34,14 +44,11 @@ Each query is assigned the lineage of its **nearest reference sequence** in the 
 
 | Component | Role |
 |---|---|
-| **Rust** | Orchestration, Newick parsing, patristic distances, classification logic |
-| **BLAST+** | Species discrimination against reference databases |
-| **MAFFT** | Multiple sequence alignment |
-| **FastTree** | Approximate maximum-likelihood tree inference |
-| **Conda** | Reproducible environment for bioinformatics tools |
-| **Docker** | Self-contained, portable runtime |
-
-The classifier itself is written in Rust — no Python dependency at runtime. The heavy lifting (alignment, tree inference) is delegated to the standard tools the field already trusts.
+| **Rust (Edition 2024)** | Pipeline orchestration, Newick parsing, `O(|V|)` two-pass rerooting tree DP, two-tier gating |
+| **BLAST+ (2.16.0)** | Species routing against local reference databases |
+| **MAFFT (7.526)** | Multiple sequence alignment (`--auto`) |
+| **FastTree (2.x)** | Approximate maximum-likelihood tree inference (`-nt`) |
+| **Conda / Docker** | Reproducible offline runtime with bundled reference panels |
 
 ---
 
@@ -50,131 +57,103 @@ The classifier itself is written in Rust — no Python dependency at runtime. Th
 ### With Docker (recommended)
 
 ```bash
-docker pull propenster/prrsifier:0.1.0
+docker pull propenster/prrsifier:0.2.0
 
-docker run --rm -v "$PWD:/work" propenster/prrsifier:0.1.0 \
+docker run --rm -v "$PWD:/work" propenster/prrsifier:0.2.0 \
   -i /work/queries.fa \
-  -o /work/results.tsv \
-  -d /opt/prrsifier/data
+  -o /work/results.tsv
 ```
 
 ### From source
 
+Requirements: Rust toolchain (`cargo`), `blastn`/`makeblastdb` (BLAST+), `mafft`, and `FastTree` (or `fasttree`) in `PATH`.
+
 ```bash
 git clone https://github.com/propenster/prrsifier.git
 cd prrsifier
-make refs blastdb classifier
+make blastdb classifier
+
 ./classifier/target/release/prrsifier \
   -i queries.fa \
   -o results.tsv \
- ``` 
-### Options
-
-```text
--i, --input <FILE>           Input FASTA of query ORF5 sequences
--o, --output <FILE>          Output TSV (default: output.tsv)
--d, --data-dir <DIR>         Root dir containing prrsv1/ and prrsv2/ (default: data)
--c, --min-confidence <FLOAT> Confidence threshold for "Novel" flagging (default: 0.10)
--t, --threads <N>            Threads for BLAST and MAFFT (default: 1)
-    --workdir <DIR>          Keep intermediate files for debugging
+  -d data \
+  -t 4
 ```
 
-### Output format
+### CLI Options
 
 ```text
-query_id    species  lineage  nearest_ref  nearest_dist  second_ref   second_dist  confidence  flag
-OR293404    prrsv2   L1A      OR293404     0.0           EU756373     0.0135...    1.0         Classified
+-i, --input <FILE>            Input FASTA of query ORF5 sequences
+-o, --output <FILE>           Output TSV file (default: output.tsv)
+-d, --data-dir <DIR>          Root dir containing prrsv1/ and prrsv2/ (default: data; env: PRRSIFIER_DATA)
+-c, --min-confidence <FLOAT>  Minimum relative margin before Ambiguous/Boundary flag (default: 0.10)
+    --max-distance <FLOAT>    Maximum patristic distance before Novel/Divergent flag (default: 0.075)
+-t, --threads <N>             Threads for BLASTn and MAFFT (default: 1)
+    --workdir <DIR>           Keep intermediate alignment and tree files in this directory
+```
+
+### Output Format
+
+```text
+query_id	species	lineage	nearest_ref	nearest_dist	second_ref	second_dist	confidence	flag
+OR293404	prrsv2	L1A	OR293404	0.0	EU756373	0.0135	1.0	Classified
 ```
 
 | Column | Meaning |
 |---|---|
-| `query_id` | Original sequence identifier |
-| `species` | PRRSV-1 or PRRSV-2 |
-| `lineage` | Assigned lineage (e.g. L1A, L8C, L1.6) |
+| `query_id` | Query sequence identifier |
+| `species` | Assigned species (`prrsv1` or `prrsv2`) |
+| `lineage` | Assigned nearest-neighbor lineage/sublineage (e.g., `L1A`, `L8C`, `L1.16`) |
 | `nearest_ref` | Accession of the closest reference sequence |
-| `nearest_dist` | Patristic distance to that reference |
-| `second_ref` | Accession of the second-closest reference |
-| `second_dist` | Patristic distance to that reference |
-| `confidence` | Ratio metric (see above) |
-| `flag` | `Classified` or `Novel/Unclassified` |
+| `nearest_dist` | Patristic distance `d1` to `nearest_ref` (substitutions/site) |
+| `second_ref` | Accession of the closest reference belonging to a *different* lineage |
+| `second_dist` | Patristic distance `d2` to `second_ref` (substitutions/site) |
+| `confidence` | Cross-lineage relative margin `(d2 - d1) / d1` |
+| `flag` | `Classified`, `Ambiguous/Boundary`, or `Novel/Divergent` |
 
-### Reference Sets
-prrsifier ships with curated ORF5 reference sets derived from peer-reviewed nomenclature:
+---
 
-| Species | Sequences | Lineages | Source |
+## Bundled Reference Sets
+
+| Species | Sequences | Clades / Sublineages | Source |
 |---|---|---|---|
-| **PRRSV-1** | 955 | 25 | Yim-im et al. 2025 |
-| **PRRSV-2** | 1,100 | 32 | Yim-im & Zhang 2023 |
-Both sets span all major lineages, sublineages, and commercial vaccine strains. The reference FASTAs and metadata TSVs are in data/, and can be replaced with your own curated panel — no retraining required.
+| **PRRSV-1** | 955 | 25 (L1–L4, L1.1–L1.18, L1.1A–C, L1-unclassified) | Yim-im et al. (2025) |
+| **PRRSV-2** | 1,123 | 35 (L1–L11, L1A–L1L, L1C.1–5, L5/L8/L9 sublineages) | Yim-im et al. (2023) & International Nomenclature Consortium |
 
-### Extensibility
-The reference set is plain FASTA + TSV. To add a new variant, sublineage, or vaccine strain:
+### Updating References (Zero Retraining)
 
-Append the sequence to data/<species>/reference_clean.fasta
+1. Append new ORF5 FASTA record(s) to `data/<species>/reference_clean.fasta`.
+2. Add matching `accession` and `lineage` row(s) to `data/<species>/reference_metadata.tsv`.
+3. Rebuild the local BLAST index: `make blastdb`.
 
-Add a matching row to data/<species>/reference_metadata.tsv
+---
 
-Rebuild the BLAST database: make blastdb
+## Reproducing Manuscript Results
 
-No model weights, no retraining, no black box.
-
-Citation
-If prrsifier contributes to your work, please cite the preprint:
-Olusegun, F. (2026). prrsifier: an extensible, self-hosted PRRSV ORF5 lineage classifier with auditable provenance and confidence scoring. bioRxiv. (link once posted)
-
-References:
-
-Yim-im, W., et al. (2023). Refining PRRSV-2 genetic classification based on global ORF5 sequences. Microbiol Spectr.
-
-Yim-im, W., et al. (2025). Global PRRSV-1 ORF5 lineage classification. Vet Microbiol.
-
-Chandra et al. 2025 — describe SDRS as the state of the art for U.S. PRRSV surveillance
-
-Zeller et al. 2024 — Nextclade PRRSV-2
-
-Zeller et al. 2023 — ClassLog
-
-Vander Waal et al. 2024 — variant classification (PRRS-Loom)
-
-Paploski et al. 2021 — sub-lineage dynamics (background)
-
-### License
-MIT © 2026 Faith (propenster) Olusegun
-
-Acknowledgements
-Built on the shoulders of the open-source bioinformatics community — in particular the developers of BLAST+, MAFFT, FastTree, and the researchers whose published nomenclature made the reference curation possible.
-
-
-
-
-
-### debug...
-1. Add new reference set..
 ```bash
-python scripts/scripts/fetch_accession_for_tbds_nomenclature.py
+# Run unit tests (verifying rerooting tree DP against exact DFS)
+make test
 
-python src/build_reference.py
+# Run all 5 validation benchmarks, print Tables 1–3, and regenerate Figure 2
+bash scripts/reproduce_manuscript.sh
 ```
 
-2. Rebuild blastDB...
-```bash
-makeblastdb -in data/prrsv2/reference_clean.fasta -dbtype nucl -out data/prrsv2/reference_db
-makeblastdb -in data/prrsv1/reference_clean.fasta -dbtype nucl -out data/prrsv1/reference_db
-```
+---
 
-3. Build rust core....
-```bash
-cd classifier && cargo build --release
-```
+## Citation
 
-4. Run all validations
-```bash
-./scripts/run_all_validations.sh
-```
-5. 
-```bash
-docker build -t propenster/prrsifier:0.1.0 .
-docker tag propenster/prrsifier:0.1.0 propenster/prrsifier:latest        
-docker push propenster/prrsifier:0.1.0
-docker push propenster/prrsifier:latest
-```     
+If **prrsifier** contributes to your work, please cite:
+
+> Olusegun, F. E. (2026). *PRRSifier: An Open-Source, Retraining-Free Classifier for PRRSV ORF5 Lineage Assignment with Patristic Distance Novelty Detection.*
+
+### Key Nomenclature & Related Tools
+- Yim-im, W., et al. (2023). Refining PRRSV-2 genetic classification based on global ORF5 sequences. *Microbiology Spectrum*.
+- Yim-im, W., et al. (2025). Refining genetic classification of global PRRSV-1 ORF5 sequences. *Veterinary Microbiology*.
+- Zeller, M. A., et al. (2024). Rapid PRRSV-2 ORF5 lineage classification with Nextclade. *Frontiers in Veterinary Science*.
+- Zeller, M. A., et al. (2023). classLog: Logistic regression for the classification of genetic sequences. *Frontiers in Virology*.
+- VanderWaal, K., et al. (2024, 2025). PRRS-Loom fine-scale variant classification. *Frontiers in Virology* / *mSphere*.
+- Chandra, S., et al. (2025). Harnessing sequencing data for PRRSV via SDRS BLAST. *Frontiers in Veterinary Science*.
+
+## License
+
+MIT © 2026 Faith Emmanuel Olusegun (`propenster`)

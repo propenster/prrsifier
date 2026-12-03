@@ -5,7 +5,6 @@ use std::{fs::File, io::BufWriter, path::Path};
 #[derive(Debug, Clone)]
 pub struct FastaRecord {
     pub id: String,
-    pub description: String,
     pub seq: String,
 }
 
@@ -19,21 +18,16 @@ pub fn read_fasta<P: AsRef<Path>>(path: P) -> Result<Vec<FastaRecord>> {
         let rec = result.with_context(|| "reading FASTA record")?;
 
         let raw_id = String::from_utf8_lossy(rec.id()).into_owned();
-
-        let (id, description) = match raw_id.split_once(char::is_whitespace) {
-            Some((id, desc)) => (id.to_string(), desc.to_string()),
-            None => (raw_id, String::new()),
-        };
+        let id = raw_id
+            .split_once(char::is_whitespace)
+            .map(|(id, _)| id.to_string())
+            .unwrap_or(raw_id);
 
         let seq = String::from_utf8_lossy(&rec.seq())
             .into_owned()
             .to_uppercase();
 
-        records.push(FastaRecord {
-            id,
-            description,
-            seq,
-        });
+        records.push(FastaRecord { id, seq });
     }
 
     Ok(records)
