@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use PRRSifier in your research or diagnostic workflow, please cite it using the metadata below."
+title: "PRRSifier: An Open-Source, Retraining-Free Classifier for PRRSV ORF5 Lineage Assignment with Patristic Distance Novelty Detection"
+type: software
+version: "0.2.0"
+date-released: "2026-12-03"
+license: MIT
+repository-code: "https://github.com/propenster/prrsifier"
+url: "https://github.com/propenster/prrsifier"
+authors:
+  - family-names: "Olusegun"
+    given-names: "Faith Emmanuel"
+    orcid: "https://orcid.org/0009-0003-8373-1254"
+    affiliation: "Bioinformatics and Computational Biology Program, Iowa State University, Ames, IA, USA"
+    email: "faith508@iastate.edu"
+keywords:
+  - PRRSV
+  - ORF5
+  - lineage classification
+  - patristic distance
+  - novel variant detection
+  - phylogenetics
+  - bioinformatics
+  - swine viral surveillance
+abstract: >-
+  PRRSifier is an open-source, self-hosted, retraining-free command-line classifier
+  for PRRSV-1 (Betaarterivirus europensis) and PRRSV-2 (Betaarterivirus americense)
+  ORF5 sequences. It routes queries by species via BLASTn, performs de novo alignment
+  (MAFFT) and approximate maximum-likelihood tree inference (FastTree), resolves exact
+  nearest-reference and cross-lineage patristic distances for all queries simultaneously
+  in linear O(|V|) time via two-pass rerooting dynamic programming, and applies a
+  two-tier novelty and boundary confidence gate.
