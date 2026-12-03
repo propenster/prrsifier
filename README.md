@@ -1,6 +1,7 @@
 # prrsifier
 
 [![CI](https://github.com/propenster/prrsifier/actions/workflows/ci.yml/badge.svg)](https://github.com/propenster/prrsifier/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/github/1414751807.svg)](https://doi.org/10.5281/zenodo.24798864)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Docker Hub](https://img.shields.io/docker/v/propenster/prrsifier?label=Docker&sort=semver)](https://hub.docker.com/r/propenster/prrsifier)
 
@@ -144,7 +145,7 @@ bash scripts/reproduce_manuscript.sh
 
 If **prrsifier** contributes to your work, please cite:
 
-> Olusegun, F. E. (2026). *PRRSifier: An Open-Source, Retraining-Free Classifier for PRRSV ORF5 Lineage Assignment with Patristic Distance Novelty Detection.*
+> Olusegun, F. E. (2026). *PRRSifier: An Open-Source, Retraining-Free Classifier for PRRSV ORF5 Lineage Assignment with Patristic Distance Novelty Detection* (v0.2.0). Zenodo. https://doi.org/10.5281/zenodo.24798864
 
 ### Key Nomenclature & Related Tools
 - Yim-im, W., et al. (2023). Refining PRRSV-2 genetic classification based on global ORF5 sequences. *Microbiology Spectrum*.
